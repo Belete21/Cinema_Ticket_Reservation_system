@@ -1,6 +1,6 @@
 <?php
-// Include atabase connection
-include 'config/db.php';
+// Include database connection
+include '../config/db.php';
 
 // Handle form submission for searching movies
 $movies = [];
@@ -8,8 +8,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['search_movie'])) {
     $title = $_POST['title'];
 
     // Use a prepared statement to prevent SQL Injection
-    $stmt = $conn->prepare("SELECT * FROM movie WHERE MovieTitle = ? OR Director = ?");
-    $stmt->bind_param("ss", $title, $title); // "ss" indicates two strings
+    $stmt = $conn->prepare("SELECT * FROM movie WHERE MovieTitle LIKE ? OR Director LIKE ?");
+    $searchTerm = '%' . $title . '%';
+    $stmt->bind_param("ss", $searchTerm, $searchTerm); // "ss" indicates two strings
 
     // Execute the statement
     $stmt->execute();
@@ -21,6 +22,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['search_movie'])) {
     // Close the statement
     $stmt->close();
 }
+
 ?>
 
 <!DOCTYPE html>
@@ -28,80 +30,52 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['search_movie'])) {
 <head>
     <meta charset="UTF-8">
     <title>Search Movie</title>
-    <link rel="stylesheet" href="css/style.css">
-    <style>
-        body {
-            background-image: url('img/bacc.jpg');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            min-height: 100vh;
-            color: white;
-        }
-        .movie-container {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            justify-content: center;
-        }
-        .movie-card {
-            background-color: rgba(0, 0, 0, 0.7);
-            padding: 20px;
-            border-radius: 10px;
-            text-align: center;
-            width: 200px;
-        }
-        .movie-image {
-            width: 100%;
-            height: auto;
-            border-radius: 10px;
-        }
-        .movie-title {
-            font-size: 1.2em;
-            margin-top: 10px;
-        }
-        .movie-genre {
-            font-size: 1em;
-            color: #ccc;
-        }
-    </style>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
-
-    <header>
-    <?php 
-include('header.php');?>
-        <h1>Search for Movies</h1>
-        <a href="index.php">Back to Home</a>
-
-
-    <main>
-        <form method="POST" action="search_movie.php">
-            <label for="title">Movie Title:</label>
-            <input type="text" id="title" name="title" required>
-            <button type="submit" name="search_movie">Search</button>
+    <div class="container my-4">
+        <h1 class="text-center mb-4">Search for Movies</h1>
+        <form method="POST" action="search_movie.php" class="form-inline justify-content-center mb-4">
+            <div class="form-group mx-sm-3 mb-2">
+                <label for="title" class="sr-only">Movie Title</label>
+                <input type="text" class="form-control" id="title" name="title" placeholder="Movie Title" required>
+            </div>
+            <button type="submit" name="search_movie" class="btn btn-primary mb-2">Search</button>
         </form>
-        </header>
+
         <?php if (count($movies) > 0): ?>
-            <h2>Results:</h2>
-            <div class="movie-container">
+            <h2 class="text-center">Results:</h2>
+            <div class="row">
                 <?php foreach ($movies as $movie): ?>
-                    <div class="movie-card">
-                        <img src="uploads/<?php echo htmlspecialchars($movie['ProfileImage']); ?>" alt="Movie Image" class="movie-image">
-                        <div class="movie-title"><?php echo htmlspecialchars($movie['MovieTitle']); ?></div>
-                        <div class="movie-genre"><?php echo htmlspecialchars($movie['Genre']); ?></div>
+                    <div class="col-md-4 mb-4">
+                        <div class="card">
+                            <img src="../uploads/<?php echo htmlspecialchars($movie['ProfileImage']); ?>" alt="Movie Image" class="card-img-top">
+                            <div class="card-body">
+                                <h5 class="card-title"><?php echo htmlspecialchars($movie['MovieTitle']); ?></h5>
+                                <p class="card-text"><?php echo htmlspecialchars($movie['Genre']); ?></p>
+                                <p class="card-text"><?php echo htmlspecialchars($movie['Director']); ?></p>
+                                <p class="card-text"><?php echo htmlspecialchars($movie['Cast']); ?></p>
+                                <p class="card-text"><?php echo htmlspecialchars($movie['movie_description']); ?></p>
+                                <a href="edit_movie.php?id=<?php echo $movie['MovieID']; ?>" class="btn btn-info btn-sm">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <a href="delete_movie.php?id=<?php echo $movie['MovieID']; ?>" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this movie?')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 <?php endforeach; ?>
             </div>
         <?php elseif (isset($_POST['search_movie'])): ?>
-            <p>No movies found with that title.</p>
+            <p class="text-center">No movies found with that title.</p>
         <?php endif; ?>
-    </main>
-    <?php include('footer.php');?>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
 </body>
 </html>
-
-<?php
-// Close the database connection
-$conn->close();
-?>
